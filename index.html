@@ -218,14 +218,10 @@
     <div class="sec-head reveal">
       <span class="kicker">Agenda</span>
       <h2 id="ag-t">Les prochaines sessions</h2>
-      <p>Consultez les plannings inter-entreprises par semestre.</p>
+      <p>Les prochaines dates des sessions inter-entreprises. Réservez votre place en un clic.</p>
     </div>
-    <div class="grid">
-      <a class="cal reveal" href="agenda.html#2026-s2-terrestre"><span class="tag">Terrestre</span><div class="cal-y">2026</div><div class="cal-s">2<sup>e</sup> semestre</div><div class="cal-t">Travail &amp; incendie <b>→</b></div></a>
-      <a class="cal reveal" href="agenda.html#2026-s2-maritime"><span class="tag mer">Maritime</span><div class="cal-y">2026</div><div class="cal-s">2<sup>e</sup> semestre</div><div class="cal-t">STCW &amp; CPL <b>→</b></div></a>
-      <a class="cal reveal" href="agenda.html#2027-s1-terrestre"><span class="tag">Terrestre</span><div class="cal-y">2027</div><div class="cal-s">1<sup>er</sup> semestre</div><div class="cal-t">Travail &amp; incendie <b>→</b></div></a>
-      <a class="cal reveal" href="agenda.html#2027-s1-maritime"><span class="tag mer">Maritime</span><div class="cal-y">2027</div><div class="cal-s">1<sup>er</sup> semestre</div><div class="cal-t">STCW &amp; CPL <b>→</b></div></a>
-    </div>
+    <div class="grid" id="accueil-sessions"></div>
+    <p style="margin-top:28px;position:relative;z-index:1"><a href="agenda.html" class="btn btn-jaune">Voir tout l'agenda</a> <a href="agenda.html?vue=cal" class="btn btn-blanc" style="margin-left:8px">Vue calendrier</a></p>
   </div>
 </section>
 
@@ -306,6 +302,7 @@
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/sessions.js"></script>
 <script src="js/commun.js"></script>
 <script>
 /* ---------- Recherche du haut avec suggestions ---------- */
@@ -358,6 +355,10 @@ document.querySelectorAll('[data-filter]').forEach(a=>a.addEventListener('click'
 const prm=new URLSearchParams(location.search);
 if(prm.get('q'))catQ.value=prm.get('q');
 if(prm.get('pole')&&POLE[prm.get('pole')])setFilter(prm.get('pole'),true);else render();
+
+/* ---------- Prochaines sessions (accueil) ---------- */
+document.getElementById('accueil-sessions').innerHTML=prochainesSessions(4).map(s=>{const f=PROG[s.f];
+  return `<a class="cal" href="${f.ids[0]?URL_F(f.ids[0])+'#sessions':'agenda.html'}"><span class="tag${f.p==='maritime'?' mer':''}">${DOM_AG[f.p].nom}</span><div class="cal-y">${s.s.getDate()} ${MOIS_C[s.s.getMonth()]}</div><div class="cal-s">${esc(f.t)}</div><div class="cal-t">${fmtPeriode(s)}${f.d?' · '+f.d:''} <b>→</b></div></a>`}).join('');
 
 /* ---------- Formulaire de devis ---------- */
 const pre=new URLSearchParams(location.search).get('formation');if(pre){document.getElementById('f-form').value=pre;}

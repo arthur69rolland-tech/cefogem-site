@@ -77,6 +77,7 @@
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/sessions.js"></script>
 <!-- SCRIPT-PAGE -->
 <script>
 (function(){
@@ -94,7 +95,8 @@ const [titre,pole,cat]=f, d=D[id]||{i:'',o:[],p:0,d:0};
 const type=/recyclage|MAC|continue/i.test(titre)?(/initia/i.test(titre)?'Initiale ou recyclage':'Recyclage / maintien'):'Formation initiale';
 const photo=d.p?SITE+'photo_chow.php?fid='+d.p:SITE+POLE_IMG[pole];
 const pdf=SITE+'pdf/'+id+'.pdf';
-const sessions=pole==='maritime'?'maritime':'terrestre';
+const prochS=sessionsFormation(id);
+const surDemande=A_LA_DEMANDE.some(x=>x.ids.includes(id));
 const devisUrl='index.html?formation='+encodeURIComponent(titre)+'#contact';
 const minus=s=>s.charAt(0).toLowerCase()+s.slice(1);
 let resume=d.i||(d.o[0]?d.o[0]+'.':'Formation '+POLE[pole].toLowerCase()+' proposée par CEFOGEM à Tahiti.');
@@ -155,9 +157,16 @@ box.innerHTML=`
         <div class="infos-pratiques">
           <div class="info"><span class="ico">${svg('lieu')}</span><span><b>Lieu</b>Au centre, à Motu Uta, ou dans votre entreprise</span></div>
           <div class="info"><span class="ico">${svg('grp')}</span><span><b>Format</b>Inter-entreprise ou intra-entreprise (groupe)</span></div>
-          <div class="info"><span class="ico">${svg('cal')}</span><span><b>Dates</b><a href="agenda.html#${PLANNINGS.find(p=>p.type===sessions).id}">Voir le planning ${sessions}</a></span></div>
+          <div class="info"><span class="ico">${svg('cal')}</span><span><b>Dates</b>${prochS.length?'Prochaine session le '+fmtJour(prochS[0].s):(surDemande?'À la demande':'Sur demande, nous contacter')}</span></div>
           <div class="info"><span class="ico">${svg('cert')}</span><span><b>Validation</b>Attestation de formation délivrée par CEFOGEM</span></div>
         </div>
+      </div>
+
+      <div class="bloc" id="sessions">
+        <h2>Prochaines sessions</h2>
+        ${prochS.length?`<div class="mini-sess">${prochS.slice(0,5).map(s=>`<a href="#devis-fiche" data-date="${esc(fmtPeriode(s))}"><span class="d"><b>${s.s.getDate()}</b><small>${MOIS_C[s.s.getMonth()]}</small></span><span class="t">${esc(PROG[s.f].t)}<small>${fmtPeriode(s)}${PROG[s.f].d?' · '+PROG[s.f].d:''}${s.lieu?' · '+esc(s.lieu):''}</small></span><span class="go">Réserver →</span></a>`).join('')}</div>
+        <p style="margin-top:12px"><a href="agenda.html?q=${encodeURIComponent(PROG[prochS[0].f].t.split(' – ')[0])}" style="font-weight:700">Voir toutes les dates dans l'agenda →</a></p>`
+        :`<p class="vide-info">${surDemande?'Cette formation est organisée <b>à la demande</b>':'Aucune session inter-entreprise n\'est programmée pour le moment'} : nous pouvons l'organiser pour votre groupe, au centre ou dans votre entreprise. <a href="#devis-fiche">Demandez un devis</a>.</p>`}
       </div>
 
       ${d.d?`<div class="bloc">
@@ -204,7 +213,7 @@ box.innerHTML=`
           <li><span>Type</span><b>${type}</b></li>
           <li><span>Domaine</span><b>${esc(cat)}</b></li>
           <li><span>Lieu</span><b>Motu Uta ou sur site</b></li>
-          <li><span>Prochaines dates</span><a href="agenda.html#${PLANNINGS.find(p=>p.type===sessions).id}">Voir l'agenda →</a></li>
+          <li><span>Prochaine session</span>${prochS.length?`<a href="#sessions">${fmtJour(prochS[0].s)}</a>`:'<b>Sur demande</b>'}</li>
           <li><span>Tarif</span><b>Sur devis</b></li>
         </ul>
         <div class="bas">
@@ -227,6 +236,8 @@ box.innerHTML=`
     <p style="margin-top:24px"><a class="btn btn-contour" href="index.html?pole=${pole}#catalogue">Toutes les formations ${POLE[pole].toLowerCase()}</a></p>
   </div>
 </section>`;
+
+document.querySelectorAll('.mini-sess a').forEach(a=>a.addEventListener('click',()=>{const m=document.getElementById('f-msg');m.value='Session souhaitée : '+a.dataset.date;setTimeout(()=>document.getElementById('f-nom').focus(),400)}));
 
 // Les boutons « devis » de l'en-tête et de la barre mobile restent sur la page
 document.querySelectorAll('[data-devis]').forEach(a=>a.href='#devis-fiche');

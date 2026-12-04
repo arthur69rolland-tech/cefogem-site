@@ -6,7 +6,7 @@
 <!-- Maquette : ne pas indexer pour ne pas concurrencer le site officiel sur Google. Retirer cette ligne à la mise en ligne définitive. -->
 <meta name="robots" content="noindex, nofollow">
 <title>Agenda des sessions | CEFOGEM Tahiti</title>
-<meta name="description" content="Plannings des sessions de formation CEFOGEM : sécurité au travail, incendie et maritime, par semestre.">
+<meta name="description" content="Agenda des sessions de formation CEFOGEM à Tahiti : sécurité au travail, incendie, CACES, secourisme et maritime. Réservez votre place.">
 <meta name="theme-color" content="#01509F">
 <link rel="icon" href="https://www.cefogem.pf/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,23 +51,59 @@
   <div class="wrap">
     <ol class="ariane"><li><a href="index.html">Accueil</a></li><li aria-current="page">Agenda</li></ol>
     <h1>Agenda des sessions</h1>
-    <p class="chapo">Retrouvez les dates des sessions inter-entreprises, par semestre. Une date ne vous convient pas ? Nous organisons aussi des sessions dans votre entreprise.</p>
+    <p class="chapo">Toutes les dates des sessions inter-entreprises, terrestres et maritimes. Choisissez un créneau et réservez votre place en un clic.</p>
+    <div class="ag-stats" id="ag-stats"></div>
   </div>
 </div>
-<section class="fiche" style="padding-top:40px">
+
+<div class="ag-barre">
   <div class="wrap">
-    <div class="onglets-ag" role="group" aria-label="Filtrer les plannings">
-      <button class="chip" data-t="all" aria-pressed="true">Tous les plannings</button>
-      <button class="chip" data-t="terrestre" aria-pressed="false">Terrestre (travail &amp; incendie)</button>
-      <button class="chip" data-t="maritime" aria-pressed="false">Maritime</button>
+    <div class="filtre">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <label for="ag-q" class="sr">Rechercher une formation dans l'agenda</label>
+      <input id="ag-q" type="search" placeholder="SST, chariot, CFBS, hauteur…">
     </div>
-    <div class="plannings" id="plannings"></div>
+    <div class="ag-chips" id="ag-chips" role="group" aria-label="Filtrer par domaine"></div>
+    <div class="vue" role="group" aria-label="Affichage">
+      <button type="button" data-vue="liste" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Liste</button>
+      <button type="button" data-vue="cal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendrier</button>
+    </div>
+  </div>
+</div>
+
+<section class="ag-corps">
+  <div class="wrap">
+    <div id="vue-liste"></div>
+    <div id="vue-cal" hidden>
+      <div class="cal-tete">
+        <h2 id="cal-titre" aria-live="polite"></h2>
+        <div class="nav">
+          <button type="button" class="auj" id="cal-auj">Aujourd'hui</button>
+          <button type="button" id="cal-prec" aria-label="Mois précédent">‹</button>
+          <button type="button" id="cal-suiv" aria-label="Mois suivant">›</button>
+        </div>
+      </div>
+      <div class="grille" id="grille"></div>
+      <div class="legende" id="legende"></div>
+      <div class="jour-panneau" id="jour-panneau" aria-live="polite"></div>
+    </div>
+
+    <div class="demande" id="demande">
+      <h2>Formations à la demande</h2>
+      <p>Pas de date fixe : nous organisons la session dès qu'un groupe est constitué, au centre ou dans votre entreprise.</p>
+      <div class="demande-liste" id="demande-liste"></div>
+    </div>
+
     <div class="encart">
       <div><h3>Aucune date ne convient ?</h3><p>Nous organisons des sessions intra-entreprise, sur votre site, aux dates qui vous arrangent.</p></div>
       <a class="btn btn-jaune" href="index.html#contact">Demander une session</a>
     </div>
+
+    <p class="ag-note">Planning prévisionnel. Les sessions maritimes sont maintenues sous réserve d'un nombre suffisant de participants. « FC » = formation continue (recyclage).
+      Version imprimable : <span id="ag-pdf"></span></p>
   </div>
 </section>
+
 </main>
 
 <footer>
@@ -95,33 +131,139 @@
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/sessions.js"></script>
 <script>
 (function(){
-const box=document.getElementById('plannings');
-box.innerHTML=PLANNINGS.map(p=>`
-<article class="planning ${p.type}" id="${p.id}" data-t="${p.type}">
-  <div class="tete">
-    <div class="date"><span><b>${p.annee}</b><small>${p.sem.replace(' semestre','')} sem.</small></span></div>
-    <div class="titre"><h2>${p.sem} ${p.annee} · ${p.type==='maritime'?'Maritime':'Terrestre'}</h2><p>${p.type==='maritime'?'STCW, CFBS, CQALI, pilote lagonaire, exercices à bord':'Sécurité au travail, conduite d’engins et sécurité incendie'}</p></div>
-    <div class="actions">
-      <button class="btn btn-bleu" data-voir="${p.id}" aria-expanded="false">Voir le planning</button>
-      <a class="btn btn-contour" href="${SITE+p.pdf}" target="_blank" rel="noopener">Télécharger (PDF)</a>
-    </div>
-  </div>
-  <div class="pdf-cadre" id="cadre-${p.id}"></div>
-</article>`).join('');
-function ouvrir(id,etat){const c=document.getElementById('cadre-'+id),b=document.querySelector(`[data-voir="${id}"]`),p=PLANNINGS.find(x=>x.id===id);
-  const o=etat??!c.classList.contains('ouvert');
-  if(o&&!c.firstChild)c.innerHTML=`<iframe src="${SITE+p.pdf}#view=FitH" title="Planning ${p.sem} ${p.annee} ${p.type}"></iframe>`;
-  c.classList.toggle('ouvert',o);b.textContent=o?'Masquer':'Voir le planning';b.setAttribute('aria-expanded',o)}
-box.addEventListener('click',e=>{const b=e.target.closest('[data-voir]');if(b)ouvrir(b.dataset.voir)});
-document.querySelectorAll('.onglets-ag .chip').forEach(c=>c.onclick=()=>{
-  document.querySelectorAll('.onglets-ag .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));
-  document.querySelectorAll('.planning').forEach(p=>p.hidden=c.dataset.t!=='all'&&p.dataset.t!==c.dataset.t)});
-const h=location.hash.slice(1),cible=h&&document.getElementById(h);
-if(cible){cible.classList.add('cible');ouvrir(h,true);setTimeout(()=>cible.scrollIntoView(),50)}
+const $=id=>document.getElementById(id);
+const ICO_H='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const ICO_L='<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+const prm=new URLSearchParams(location.search);
+let dom=prm.get('dom')||'all', q=prm.get('q')||'', vue=prm.get('vue')==='cal'?'cal':'liste', passees=false;
+$('ag-q').value=q;
+
+/* ---------- Statistiques ---------- */
+const avenir=SESSIONS.filter(s=>s.e>=AUJ);
+const proch=avenir.find(s=>s.s>=AUJ);
+$('ag-stats').innerHTML=`
+  <div class="ag-stat"><b>${avenir.length}</b><span>sessions à venir</span></div>
+  <div class="ag-stat"><b>${new Set(avenir.map(s=>PROG[s.f].t)).size}</b><span>formations programmées</span></div>
+  ${proch?`<div class="ag-stat jaune"><b>${fmtJour(proch.s)}</b><span>Prochaine : ${esc(PROG[proch.f].t)}</span></div>`:''}`;
+
+/* ---------- Filtres ---------- */
+const chips=$('ag-chips');
+chips.innerHTML=`<button class="chip" data-d="all" style="--c:var(--jaune)"><i></i>Tout</button>`+
+  Object.entries(DOM_AG).map(([k,v])=>`<button class="chip" data-d="${k}" style="--c:${v.c}"><i></i>${v.nom}</button>`).join('');
+chips.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;dom=b.dataset.d;rendu()};
+$('ag-q').oninput=e=>{q=e.target.value;rendu()};
+document.querySelectorAll('.vue button').forEach(b=>b.onclick=()=>{vue=b.dataset.vue;rendu()});
+
+function filtre(s){
+  const f=PROG[s.f];
+  if(dom!=='all'&&f.p!==dom)return false;
+  if(q.trim()){const n=norm(f.t+' '+DOM_AG[f.p].nom+' '+(s.lieu||'')+' '+f.ids.map(i=>(F.find(x=>x[3]===i)||[''])[0]).join(' '));
+    if(!norm(q).split(/\s+/).filter(Boolean).every(m=>n.includes(m)))return false}
+  return true;
+}
+
+/* ---------- Carte d'une session ---------- */
+function carte(s){
+  const f=PROG[s.f],c=DOM_AG[f.p].c,passe=s.e<AUJ;
+  const jours=Math.round((s.s-AUJ)/864e5);
+  const fiche=f.ids[0];
+  const titreDevis=f.t+' – '+fmtPeriode(s);
+  const badges=[
+    !passe&&jours>=0&&jours<=21?'<span class="badge-s bientot">Bientôt</span>':'',
+    s.e>=AUJ&&s.s<AUJ?'<span class="badge-s bientot">En cours</span>':'',
+    s.alt?'<span class="badge-s" title="Deux dates proposées ce mois-ci, au choix">Date au choix</span>':'',
+    f.p==='maritime'?'<span class="badge-s reserve">Sous réserve</span>':''
+  ].join('');
+  const plage=+s.s!==+s.e;
+  return `<article class="sess${passe?' passee':''}" style="--c:${c}">
+    <div class="sess-date" aria-hidden="true"><span class="j">${s.s.getDate()}${plage&&s.s.getMonth()===s.e.getMonth()&&s.e-s.s<6*864e5?`<small>→${s.e.getDate()}</small>`:''}</span><span class="m">${MOIS_C[s.s.getMonth()]}</span><span class="w">${JOURS[s.s.getDay()]}</span></div>
+    <div><span class="sess-dom">${DOM_AG[f.p].nom}</span>
+      <h3>${fiche?`<a href="${URL_F(fiche)}">${esc(f.t)}</a>`:esc(f.t)}</h3>
+      <p><span>${fmtPeriode(s)}</span>${f.d?`<span>${ICO_H}${f.d}</span>`:''}${s.lieu?`<span>${ICO_L}${esc(s.lieu)}</span>`:''}${badges}</p></div>
+    <div class="sess-act">${passe?'<span class="badge-s reserve">Terminée</span>':`<a class="btn btn-jaune" href="index.html?formation=${encodeURIComponent(titreDevis)}#contact">Réserver</a>`}
+      ${fiche?`<a class="lien-fiche" href="${URL_F(fiche)}">Voir la fiche →</a>`:''}</div>
+  </article>`;
+}
+
+/* ---------- Vue liste ---------- */
+function vueListe(){
+  const liste=SESSIONS.filter(s=>filtre(s)&&(passees||s.e>=AUJ));
+  const nbPassees=SESSIONS.filter(s=>filtre(s)&&s.e<AUJ).length;
+  if(!liste.length){$('vue-liste').innerHTML=`<div class="ag-vide">Aucune session programmée pour cette recherche.<br>Elle est peut-être proposée <a href="#demande">à la demande</a>, ou <a href="index.html#contact">contactez-nous</a>.</div>`;return}
+  const groupes=new Map();
+  liste.forEach(s=>{const k=s.s.getFullYear()+'-'+s.s.getMonth();if(!groupes.has(k))groupes.set(k,[]);groupes.get(k).push(s)});
+  let h='';
+  groupes.forEach((arr,k)=>{const [y,m]=k.split('-');
+    h+=`<section class="ag-mois"><h2>${MOIS[m]} ${y} <small>${arr.length} session${arr.length>1?'s':''}</small></h2><div class="sess-liste">${arr.map(carte).join('')}</div></section>`});
+  if(!passees&&nbPassees)h+=`<p style="text-align:center"><button class="btn btn-contour ag-passees" id="voir-passees">Afficher aussi les ${nbPassees} sessions passées</button></p>`;
+  $('vue-liste').innerHTML=h;
+  const vp=$('voir-passees');if(vp)vp.onclick=()=>{passees=true;rendu()};
+}
+
+/* ---------- Vue calendrier ---------- */
+const PREM=new Date(SESSIONS[0].s.getFullYear(),SESSIONS[0].s.getMonth(),1);
+const DER=new Date(SESSIONS.at(-1).e.getFullYear(),SESSIONS.at(-1).e.getMonth(),1);
+let mois=new Date(Math.min(Math.max(new Date(AUJ.getFullYear(),AUJ.getMonth(),1),PREM),DER));
+let sel=null;
+const memeJour=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+function duJour(d){return SESSIONS.filter(s=>filtre(s)&&(
+  (s.e-s.s)/864e5<=7 ? d>=s.s&&d<=s.e : memeJour(d,s.s)   // les longues sessions (CPL) n'apparaissent qu'au premier jour
+))}
+function vueCal(){
+  $('cal-titre').textContent=MOIS[mois.getMonth()]+' '+mois.getFullYear();
+  $('cal-prec').disabled=mois<=PREM;$('cal-suiv').disabled=mois>=DER;
+  const debut=new Date(mois);debut.setDate(1-((mois.getDay()+6)%7));
+  let h=['lun','mar','mer','jeu','ven','sam','dim'].map(j=>`<div class="jsem">${j}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(debut);d.setDate(debut.getDate()+i);
+    if(i>=35&&d.getMonth()!==mois.getMonth())break;
+    const hors=d.getMonth()!==mois.getMonth();
+    const ss=hors?[]:duJour(d);
+    const cls=['case',hors?'hors':'',d<AUJ?'passe':'',memeJour(d,AUJ)?'auj':'',sel&&memeJour(d,sel)?'sel':''].join(' ');
+    h+=`<button type="button" class="${cls}" ${hors?'disabled tabindex="-1"':''} data-t="${+d}" aria-label="${fmtJour(d)} : ${ss.length} session${ss.length>1?'s':''}">
+      <span class="num">${d.getDate()}</span>
+      ${ss.slice(0,3).map(s=>`<span class="pill" style="--c:${DOM_AG[PROG[s.f].p].c}">${esc(PROG[s.f].t.split(' – ')[0])}</span>`).join('')}
+      ${ss.length>3?`<span class="plus">+${ss.length-3} autres</span>`:''}
+      ${ss.length?`<span class="points">${ss.slice(0,5).map(s=>`<i style="--c:${DOM_AG[PROG[s.f].p].c}"></i>`).join('')}</span>`:''}
+    </button>`;
+  }
+  $('grille').innerHTML=h;
+  $('legende').innerHTML=Object.values(DOM_AG).map(v=>`<span><i style="--c:${v.c}"></i>${v.nom}</span>`).join('');
+  panneau();
+}
+function panneau(){
+  const p=$('jour-panneau');
+  if(!sel||sel.getMonth()!==mois.getMonth()){p.innerHTML='<p class="ag-vide" style="padding:22px">Touchez un jour du calendrier pour voir les sessions et réserver.</p>';return}
+  const ss=duJour(sel);
+  p.innerHTML=`<h3>${JOURS[sel.getDay()].replace('.','')} ${fmtJour(sel)} ${sel.getFullYear()}</h3>`+
+    (ss.length?`<div class="sess-liste">${ss.map(carte).join('')}</div>`:'<p class="ag-vide" style="padding:22px">Aucune session ce jour-là.</p>');
+}
+$('grille').onclick=e=>{const c=e.target.closest('.case');if(!c||c.disabled)return;sel=new Date(+c.dataset.t);vueCal();
+  if(innerWidth<1025)$('jour-panneau').scrollIntoView({behavior:'smooth',block:'start'})};
+$('cal-prec').onclick=()=>{mois.setMonth(mois.getMonth()-1);vueCal()};
+$('cal-suiv').onclick=()=>{mois.setMonth(mois.getMonth()+1);vueCal()};
+$('cal-auj').onclick=()=>{mois=new Date(Math.min(Math.max(new Date(AUJ.getFullYear(),AUJ.getMonth(),1),PREM),DER));sel=new Date(AUJ);vueCal()};
+
+/* ---------- À la demande + PDF ---------- */
+$('demande-liste').innerHTML=A_LA_DEMANDE.map(f=>`<a style="--c:${DOM_AG[f.p].c}" href="${f.ids[0]?URL_F(f.ids[0]):'index.html?formation='+encodeURIComponent(f.t)+'#contact'}">${esc(f.t)}</a>`).join('');
+$('ag-pdf').innerHTML=PLANNINGS.map(p=>`<a href="${SITE+p.pdf}" target="_blank" rel="noopener">${p.sem} ${p.annee} ${p.type}</a>`).join(' · ');
+
+/* ---------- Rendu ---------- */
+function rendu(){
+  chips.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.d===dom));
+  document.querySelectorAll('.vue button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vue===vue));
+  $('vue-liste').hidden=vue!=='liste';$('vue-cal').hidden=vue!=='cal';
+  if(vue==='liste')vueListe();else vueCal();
+  const u=new URLSearchParams();if(dom!=='all')u.set('dom',dom);if(q)u.set('q',q);if(vue==='cal')u.set('vue','cal');
+  history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));
+}
+rendu();
 })();
 </script>
+
 <script src="js/commun.js"></script>
 </body>
 </html>
