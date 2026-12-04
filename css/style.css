@@ -608,3 +608,60 @@ footer .bottom{border-top:1px solid rgba(255,255,255,.12);padding-top:22px;displ
   .case .num{width:24px;height:24px;font-size:.8rem}
   .grille .jsem{font-size:.68rem;padding:8px 0}
 }
+
+/* =========================================================
+   AGENDA – VUE « PAR FORMATION »
+   ========================================================= */
+.pf-intro{color:var(--texte-doux);margin-bottom:18px}
+.pf{overflow-x:auto;border:1px solid var(--bord);border-radius:var(--radius);background:#fff}
+.pf-tab{min-width:calc(270px + var(--n) * 104px)}
+.pf-head,.pf-row{display:grid;grid-template-columns:270px repeat(var(--n),minmax(104px,1fr))}
+.pf-head{position:sticky;top:0;z-index:3;background:var(--bleu);color:#fff}
+.pf-head>div{padding:14px 10px;font-weight:700;font-size:.9rem;text-transform:capitalize}
+.pf-head .pf-f{position:sticky;left:0;background:var(--bleu);z-index:2;text-transform:none}
+.pf-m{text-align:center;border-left:1px solid rgba(255,255,255,.15)}
+.pf-m small{display:block;font-weight:400;opacity:.75;font-size:.75rem}
+.pf-m.now{background:var(--bleu-nuit)}
+.pf-dom{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--blanc-2);border-top:1px solid var(--bord);font-family:Montserrat;font-weight:700;color:var(--bleu-nuit);position:sticky;left:0}
+.pf-dom::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.pf-dom small{font-family:Oxygen;font-weight:400;color:var(--texte-doux);font-size:.82rem}
+.pf-row{border-top:1px solid var(--bord)}
+.pf-row:hover{background:#fbfdff}
+.pf-row .pf-f{position:sticky;left:0;z-index:1;background:#fff;padding:14px 14px 14px 16px;border-left:5px solid var(--c);border-right:1px solid var(--bord)}
+.pf-row:hover .pf-f{background:#fbfdff}
+.pf-f a,.pf-f .t{font-weight:700;color:var(--bleu-nuit);text-decoration:none;font-size:.95rem;line-height:1.3;display:block}
+.pf-f a:hover{color:var(--bleu);text-decoration:underline}
+.pf-f small{display:block;color:var(--texte-doux);font-size:.8rem;margin-top:3px}
+.pf-c{padding:8px 6px;display:flex;flex-direction:column;gap:6px;align-items:stretch;border-left:1px solid var(--bord)}
+.pf-d{border:2px solid color-mix(in srgb,var(--c) 45%,#fff);background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--bleu-nuit);border-radius:10px;padding:7px 6px;font:inherit;cursor:pointer;text-align:center;line-height:1.15;transition:.15s;position:relative}
+.pf-d b{display:block;font-family:Montserrat;font-size:1.02rem;white-space:nowrap}
+.pf-d small{display:block;font-size:.72rem;color:var(--texte-doux);margin-top:2px}
+.pf-d:hover,.pf-d:focus-visible{background:var(--c);border-color:var(--c);color:#fff}
+.pf-d:hover small,.pf-d:focus-visible small{color:rgba(255,255,255,.85)}
+.pf-d.alt{border-style:dashed}
+.pf-d.bientot::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--jaune);border:2px solid #fff}
+.pf-dlg{margin:auto;border:0;border-radius:20px;padding:0;width:min(460px,calc(100% - 32px));box-shadow:0 30px 80px -20px rgba(2,46,94,.5)}
+.pf-dlg::backdrop{background:rgba(2,46,94,.45)}
+.pf-dlg>div{padding:22px 24px 24px}
+.pf-dlg-tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pf-x{border:0;background:var(--blanc-2);width:36px;height:36px;border-radius:50%;font-size:1.3rem;cursor:pointer;color:var(--bleu-nuit)}
+.pf-dlg h2{font-size:1.3rem;margin-bottom:14px}
+.pf-infos{list-style:none;display:grid;gap:8px;margin-bottom:20px}
+.pf-infos li{display:flex;gap:12px;font-size:.95rem;padding-bottom:8px;border-bottom:1px dashed var(--bord)}
+.pf-infos b{flex:none;width:70px;color:var(--texte-doux);font-weight:700;font-size:.85rem}
+.pf-btns{display:flex;gap:10px;flex-wrap:wrap}
+.pf-btns .btn{flex:1}
+
+/* Tablette et téléphone : une carte par formation */
+@media (max-width:900px){
+  .pf{border:0;background:none;overflow:visible}
+  .pf-tab{min-width:0;display:grid;gap:12px}
+  .pf-head{display:none}
+  .pf-dom{position:static;background:none;border:0;padding:14px 0 2px;font-size:1.05rem}
+  .pf-row{display:block;border:1px solid var(--bord);border-left:5px solid var(--c);border-radius:14px;background:#fff;padding:14px 16px}
+  .pf-row .pf-f{position:static;border:0;padding:0 0 10px;background:none}
+  .pf-c{border:0;padding:8px 0;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px dashed var(--bord)}
+  .pf-c:empty{display:none}
+  .pf-c::before{content:attr(data-m);flex:0 0 84px;font-size:.82rem;font-weight:700;color:var(--bleu);text-transform:capitalize;line-height:1.2}
+  .pf-d{min-width:78px;padding:6px 8px}
+}
