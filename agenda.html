@@ -66,7 +66,7 @@
     <div class="ag-chips" id="ag-chips" role="group" aria-label="Filtrer par domaine"></div>
     <div class="vue" role="group" aria-label="Affichage">
       <button type="button" data-vue="liste" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Liste</button>
-      <button type="button" data-vue="cal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendrier</button>
+      <button type="button" data-vue="cal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M9 4v18"/></svg>Par formation</button>
     </div>
   </div>
 </div>
@@ -75,18 +75,10 @@
   <div class="wrap">
     <div id="vue-liste"></div>
     <div id="vue-cal" hidden>
-      <div class="cal-tete">
-        <h2 id="cal-titre" aria-live="polite"></h2>
-        <div class="nav">
-          <button type="button" class="auj" id="cal-auj">Aujourd'hui</button>
-          <button type="button" id="cal-prec" aria-label="Mois précédent">‹</button>
-          <button type="button" id="cal-suiv" aria-label="Mois suivant">›</button>
-        </div>
-      </div>
-      <div class="grille" id="grille"></div>
-      <div class="legende" id="legende"></div>
-      <div class="jour-panneau" id="jour-panneau" aria-live="polite"></div>
+      <p class="pf-intro">Toutes les dates, formation par formation : repérez d'un coup d'œil les jours disponibles. <b>Cliquez sur une date</b> pour la réserver.</p>
+      <div class="pf" id="pf"></div>
     </div>
+    <dialog class="pf-dlg" id="pf-dlg" aria-labelledby="pf-dlg-t"><div id="pf-dlg-c"></div></dialog>
 
     <div class="demande" id="demande">
       <h2>Formations à la demande</h2>
@@ -203,49 +195,64 @@ function vueListe(){
   const vp=$('voir-passees');if(vp)vp.onclick=()=>{passees=true;rendu()};
 }
 
-/* ---------- Vue calendrier ---------- */
-const PREM=new Date(SESSIONS[0].s.getFullYear(),SESSIONS[0].s.getMonth(),1);
-const DER=new Date(SESSIONS.at(-1).e.getFullYear(),SESSIONS.at(-1).e.getMonth(),1);
-let mois=new Date(Math.min(Math.max(new Date(AUJ.getFullYear(),AUJ.getMonth(),1),PREM),DER));
-let sel=null;
-const memeJour=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
-function duJour(d){return SESSIONS.filter(s=>filtre(s)&&(
-  (s.e-s.s)/864e5<=7 ? d>=s.s&&d<=s.e : memeJour(d,s.s)   // les longues sessions (CPL) n'apparaissent qu'au premier jour
-))}
+/* ---------- Vue par formation (planning en tableau) ---------- */
+const ORDRE=Object.keys(DOM_AG);
+const pf=$('pf'),dlg=$('pf-dlg');
+function libelle(s){
+  const a=s.s,e=s.e;
+  if(+a===+e)return {big:String(a.getDate()),small:JOURS[a.getDay()]};
+  if(a.getMonth()===e.getMonth())return {big:a.getDate()+'–'+e.getDate(),small:JOURS[a.getDay()].replace('.','')+'–'+JOURS[e.getDay()].replace('.','')};
+  return {big:a.getDate()+' → '+e.getDate()+' '+MOIS_C[e.getMonth()],small:''};
+}
 function vueCal(){
-  $('cal-titre').textContent=MOIS[mois.getMonth()]+' '+mois.getFullYear();
-  $('cal-prec').disabled=mois<=PREM;$('cal-suiv').disabled=mois>=DER;
-  const debut=new Date(mois);debut.setDate(1-((mois.getDay()+6)%7));
-  let h=['lun','mar','mer','jeu','ven','sam','dim'].map(j=>`<div class="jsem">${j}</div>`).join('');
-  for(let i=0;i<42;i++){
-    const d=new Date(debut);d.setDate(debut.getDate()+i);
-    if(i>=35&&d.getMonth()!==mois.getMonth())break;
-    const hors=d.getMonth()!==mois.getMonth();
-    const ss=hors?[]:duJour(d);
-    const cls=['case',hors?'hors':'',d<AUJ?'passe':'',memeJour(d,AUJ)?'auj':'',sel&&memeJour(d,sel)?'sel':''].join(' ');
-    h+=`<button type="button" class="${cls}" ${hors?'disabled tabindex="-1"':''} data-t="${+d}" aria-label="${fmtJour(d)} : ${ss.length} session${ss.length>1?'s':''}">
-      <span class="num">${d.getDate()}</span>
-      ${ss.slice(0,3).map(s=>`<span class="pill" style="--c:${DOM_AG[PROG[s.f].p].c}">${esc(PROG[s.f].t.split(' – ')[0])}</span>`).join('')}
-      ${ss.length>3?`<span class="plus">+${ss.length-3} autres</span>`:''}
-      ${ss.length?`<span class="points">${ss.slice(0,5).map(s=>`<i style="--c:${DOM_AG[PROG[s.f].p].c}"></i>`).join('')}</span>`:''}
-    </button>`;
-  }
-  $('grille').innerHTML=h;
-  $('legende').innerHTML=Object.values(DOM_AG).map(v=>`<span><i style="--c:${v.c}"></i>${v.nom}</span>`).join('');
-  panneau();
+  const ss=SESSIONS.map((s,i)=>({...s,i})).filter(s=>filtre(s)&&s.e>=AUJ);
+  if(!ss.length){pf.innerHTML=`<div class="ag-vide">Aucune session programmée pour cette recherche.<br>Elle est peut-être proposée <a href="#demande">à la demande</a>.</div>`;return}
+  // mois affichés
+  const d0=ss.reduce((m,s)=>s.s<m?s.s:m,ss[0].s), d1=ss.reduce((m,s)=>s.s>m?s.s:m,ss[0].s);
+  const mois=[];for(let d=new Date(d0.getFullYear(),d0.getMonth(),1);d<=d1;d.setMonth(d.getMonth()+1))mois.push(new Date(d));
+  const cleM=d=>d.getFullYear()*12+d.getMonth();
+  // regroupement par formation
+  const rows=new Map();
+  ss.forEach(s=>{const f=PROG[s.f],k=f.p+'|'+f.t;if(!rows.has(k))rows.set(k,{f,list:[]});rows.get(k).list.push(s)});
+  const parDom={};rows.forEach(r=>(parDom[r.f.p]=parDom[r.f.p]||[]).push(r));
+  let h=`<div class="pf-tab" style="--n:${mois.length}">
+    <div class="pf-head"><div class="pf-f">Formation</div>${mois.map(m=>`<div class="pf-m${cleM(m)===cleM(AUJ)?' now':''}">${MOIS[m.getMonth()]}<small>${m.getFullYear()}</small></div>`).join('')}</div>`;
+  ORDRE.filter(k=>parDom[k]).forEach(k=>{
+    const dom=DOM_AG[k];
+    h+=`<div class="pf-dom" style="--c:${dom.c}"><span>${dom.nom}</span><small>${parDom[k].length} formation${parDom[k].length>1?'s':''}</small></div>`;
+    parDom[k].sort((a,b)=>a.list[0].s-b.list[0].s).forEach(r=>{
+      const fiche=r.f.ids[0];
+      h+=`<div class="pf-row" style="--c:${dom.c}">
+        <div class="pf-f">${fiche?`<a href="${URL_F(fiche)}">${esc(r.f.t)}</a>`:`<span class="t">${esc(r.f.t)}</span>`}
+          <small>${r.f.d?r.f.d+' · ':''}${r.list.length} date${r.list.length>1?'s':''}</small></div>
+        ${mois.map(m=>{const cell=r.list.filter(s=>cleM(s.s)===cleM(m));
+          return `<div class="pf-c" data-m="${MOIS[m.getMonth()]} ${m.getFullYear()}">${cell.map(s=>{const l=libelle(s),j=Math.round((s.s-AUJ)/864e5);
+            return `<button type="button" class="pf-d${s.alt?' alt':''}${j<=21?' bientot':''}" data-i="${s.i}" title="${esc(fmtPeriode(s))}${s.lieu?' – '+esc(s.lieu):''}"><b>${l.big}</b>${s.lieu?`<small>${esc(s.lieu)}</small>`:(l.small?`<small>${l.small}</small>`:'')}</button>`}).join('')}</div>`}).join('')}
+      </div>`;
+    });
+  });
+  h+='</div>';
+  pf.innerHTML=h;
 }
-function panneau(){
-  const p=$('jour-panneau');
-  if(!sel||sel.getMonth()!==mois.getMonth()){p.innerHTML='<p class="ag-vide" style="padding:22px">Touchez un jour du calendrier pour voir les sessions et réserver.</p>';return}
-  const ss=duJour(sel);
-  p.innerHTML=`<h3>${JOURS[sel.getDay()].replace('.','')} ${fmtJour(sel)} ${sel.getFullYear()}</h3>`+
-    (ss.length?`<div class="sess-liste">${ss.map(carte).join('')}</div>`:'<p class="ag-vide" style="padding:22px">Aucune session ce jour-là.</p>');
+pf.addEventListener('click',e=>{const b=e.target.closest('.pf-d');if(!b)return;ouvrirDate(SESSIONS[+b.dataset.i])});
+function ouvrirDate(s){
+  const f=PROG[s.f],fiche=f.ids[0],dom=DOM_AG[f.p];
+  $('pf-dlg-c').innerHTML=`<div class="pf-dlg-tete" style="--c:${dom.c}"><span class="sess-dom">${dom.nom}</span>
+      <button type="button" class="pf-x" aria-label="Fermer">×</button></div>
+    <h2 id="pf-dlg-t">${esc(f.t)}</h2>
+    <ul class="pf-infos">
+      <li><b>Date</b>${fmtPeriode(s)}</li>
+      ${f.d?`<li><b>Durée</b>${f.d}</li>`:''}
+      <li><b>Lieu</b>${s.lieu?esc(s.lieu):'Centre CEFOGEM, Motu Uta'}</li>
+      ${s.alt?'<li><b>À noter</b>Deux dates proposées ce mois-ci, au choix</li>':''}
+      ${f.p==='maritime'?'<li><b>À noter</b>Sous réserve d\'un nombre suffisant de participants</li>':''}
+    </ul>
+    <div class="pf-btns"><a class="btn btn-jaune" href="index.html?formation=${encodeURIComponent(f.t+' – '+fmtPeriode(s))}#contact">Réserver cette date</a>
+    ${fiche?`<a class="btn btn-contour" href="${URL_F(fiche)}">Voir la fiche</a>`:''}</div>`;
+  dlg.showModal();
+  dlg.querySelector('.pf-x').onclick=()=>dlg.close();
 }
-$('grille').onclick=e=>{const c=e.target.closest('.case');if(!c||c.disabled)return;sel=new Date(+c.dataset.t);vueCal();
-  if(innerWidth<1025)$('jour-panneau').scrollIntoView({behavior:'smooth',block:'start'})};
-$('cal-prec').onclick=()=>{mois.setMonth(mois.getMonth()-1);vueCal()};
-$('cal-suiv').onclick=()=>{mois.setMonth(mois.getMonth()+1);vueCal()};
-$('cal-auj').onclick=()=>{mois=new Date(Math.min(Math.max(new Date(AUJ.getFullYear(),AUJ.getMonth(),1),PREM),DER));sel=new Date(AUJ);vueCal()};
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 
 /* ---------- À la demande + PDF ---------- */
 $('demande-liste').innerHTML=A_LA_DEMANDE.map(f=>`<a style="--c:${DOM_AG[f.p].c}" href="${f.ids[0]?URL_F(f.ids[0]):'index.html?formation='+encodeURIComponent(f.t)+'#contact'}">${esc(f.t)}</a>`).join('');
